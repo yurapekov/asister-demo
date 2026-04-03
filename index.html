@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Asister — Find someone who wants the same thing</title>
+  <meta name="description" content="Wish-matching service for trusted communities" />
+  <meta name="theme-color" content="#E86B56" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body, #root { height: 100%; }
+    body { background: #E8E8E4; font-family: 'DM Sans', sans-serif; color: #2D2D2D; line-height: 1.6; }
+    input, textarea, button { font-family: 'DM Sans', sans-serif; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseMatch {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 1; }
+    }
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+    @keyframes checkBounce {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0; transform: scale(0.95); }
+    }
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+    }
+
+    ::-webkit-scrollbar { width: 0; }
+    input:focus, textarea:focus { outline: none; }
+  </style>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-type="module">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    // ─── Mock Data ───────────────────────────────────────────────
+    const MOCK_USERS = [
+      { id: "u1", name: "Masha Ivanova", initials: "MI", color: "#E86B56" },
+      { id: "u2", name: "Alex Chen", initials: "AC", color: "#4ABFAF" },
+      { id: "u3", name: "Priya Sharma", initials: "PS", color: "#7B68EE" },
+      { id: "u4", name: "Tom Bauer", initials: "TB", color: "#F4A261" },
+      { id: "u5", name: "Lena Kowalski", initials: "LK", color: "#E76F8A" },
+      { id: "u6", name: "Omar Farid", initials: "OF", color: "#2A9D8F" },
+      { id: "u7", name: "Yuki Tanaka", initials: "YT", color: "#6C5CE7" },
+      { id: "u8", name: "Sara Lindberg", initials: "SL", color: "#00B894" },
+      { id: "u9", name: "Diego Morales", initials: "DM", color: "#FD79A8" },
+      { id: "u10", name: "Nina Petrova", initials: "NP", color: "#0984E3" },
+    ];
+
+    const CURRENT_USER = { id: "u0", name: "Yura Pekov", initials: "YP", color: "#E86B56" };
+
+    const CATEGORIES = ["Casual", "Professional", "Learning", "Social", "Creative"];
+
+    const MOCK_WISHES = [
+      { id: "w1", userId: "u1", text: "Go for a walk this evening in the park", category: "Casual", location: "Gorky Park", time: null, createdAt: Date.now() - 2 * 3600000 },
+      { id: "w2", userId: "u2", text: "Looking for a co-founder for an EdTech startup", category: "Professional", location: null, time: null, createdAt: Date.now() - 5 * 3600000 },
+      { id: "w3", userId: "u3", text: "Practice conversational English over coffee", category: "Learning", location: "Any café downtown", time: null, createdAt: Date.now() - 1 * 3600000 },
+      { id: "w4", userId: "u4", text: "Jam session — I play guitar, need a drummer", category: "Creative", location: null, time: null, createdAt: Date.now() - 8 * 3600000 },
+      { id: "w5", userId: "u5", text: "Weekend hiking trip to the mountains", category: "Social", location: "Caucasus", time: null, createdAt: Date.now() - 3 * 3600000 },
+      { id: "w6", userId: "u6", text: "Study group for system design interviews", category: "Learning", location: null, time: null, createdAt: Date.now() - 12 * 3600000 },
+      { id: "w7", userId: "u7", text: "Board game night this Friday!", category: "Social", location: "My place", time: null, createdAt: Date.now() - 6 * 3600000 },
+      { id: "w8", userId: "u8", text: "Grab lunch and talk about biotech trends", category: "Professional", location: null, time: null, createdAt: Date.now() - 4 * 3600000 },
+      { id: "w9", userId: "u9", text: "Anyone up for a morning run tomorrow?", category: "Casual", location: "Embankment", time: null, createdAt: Date.now() - 10 * 3600000 },
+      { id: "w10", userId: "u10", text: "Sketch together at an open-air café", category: "Creative", location: "Patriarshiye Prudy", time: null, createdAt: Date.now() - 7 * 3600000 },
+    ];
+
+    const MOCK_MATCHES_INIT = [
+      { id: "m1", wishId: "w_pre1", userId: "u3", wishText: "Practice negotiation skills", matchText: "You both want to: practice negotiation skills", read: false },
+      { id: "m2", wishId: "w_pre2", userId: "u8", wishText: "Discuss latest biotech papers", matchText: "You both want to: discuss latest biotech papers", read: false },
+    ];
+
+    const CATEGORY_COLORS = {
+      Casual: "#4ABFAF",
+      Professional: "#0984E3",
+      Learning: "#7B68EE",
+      Social: "#F4A261",
+      Creative: "#E76F8A",
+    };
+
+    // ─── Utility ─────────────────────────────────────────────────
+    function timeAgo(ts) {
+      const diff = Date.now() - ts;
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return "just now";
+      if (mins < 60) return mins + "m ago";
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return hrs + "h ago";
+      const days = Math.floor(hrs / 24);
+      return days + "d ago";
+    }
+
+    function getUserById(id) {
+      if (id === "u0") return CURRENT_USER;
+      return MOCK_USERS.find((u) => u.id === id) || CURRENT_USER;
+    }
+
+    // ─── Style Constants ─────────────────────────────────────────
+    const S = {
+      coral: "#E86B56",
+      teal: "#4ABFAF",
+      bg: "#FAFAF7",
+      card: "#FFFFFF",
+      charcoal: "#2D2D2D",
+      muted: "#7A7A7A",
+      telegram: "#2AABEE",
+    };
+
+    // ─── Components ──────────────────────────────────────────────
+
+    function Avatar({ initials, color, size = 40 }) {
+      return (
+        <div style={{
+          width: size, height: size, borderRadius: "50%", background: "linear-gradient(135deg, " + color + ", " + color + "dd)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: "#fff", fontWeight: 700, fontSize: size * 0.36, letterSpacing: 0.5,
+          flexShrink: 0, boxShadow: "0 2px 8px " + color + "44",
+        }}>
+          {initials}
+        </div>
+      );
+    }
+
+    function CategoryPill({ category, selected, onClick, display }) {
+      const bg = display ? (CATEGORY_COLORS[category] || S.teal) : selected ? S.coral : "#F0F0EC";
+      const clr = display || selected ? "#fff" : S.muted;
+      return (
+        <button onClick={onClick} style={{
+          background: bg, color: clr, border: "none", borderRadius: 20, padding: "5px 14px",
+          fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase",
+          cursor: onClick ? "pointer" : "default", transition: "all 0.2s ease",
+          boxShadow: display ? "0 2px 8px " + bg + "44" : selected ? "0 2px 8px " + S.coral + "44" : "none",
+        }}>
+          {category}
+        </button>
+      );
+    }
+
+    function TabBar({ activeTab, onTabChange, hasUnreadMatches }) {
+      const tabs = [
+        { id: "feed", label: "Feed", icon: "\u229E" },
+        { id: "new", label: "New Wish", icon: "\u2726" },
+        { id: "wishes", label: "My Wishes", icon: "\u2606" },
+        { id: "matches", label: "Matches", icon: "\u2661" },
+        { id: "profile", label: "Profile", icon: "\u25C9" },
+      ];
+      return (
+        <div style={{
+          display: "flex", background: "#fff", borderTop: "1px solid #ECECEA",
+          padding: "6px 0 6px 0", flexShrink: 0, zIndex: 10,
+        }}>
+          {tabs.map((t) => (
+            <button key={t.id} onClick={() => onTabChange(t.id)} style={{
+              flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+              background: "none", border: "none", cursor: "pointer", padding: "6px 0",
+              color: activeTab === t.id ? S.coral : "#ABABAB", transition: "color 0.2s",
+              position: "relative",
+            }}>
+              <span style={{ fontSize: 20, lineHeight: 1, fontWeight: activeTab === t.id ? 700 : 400 }}>{t.icon}</span>
+              <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.3 }}>{t.label}</span>
+              {t.id === "matches" && hasUnreadMatches && (
+                <span style={{
+                  position: "absolute", top: 3, right: "calc(50% - 16px)",
+                  width: 8, height: 8, borderRadius: "50%", background: S.coral,
+                  animation: "dotPulse 1.5s ease-in-out infinite",
+                  boxShadow: "0 0 6px " + S.coral + "88",
+                }} />
+              )}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    function WishCard({ wish, user, onMeToo, animating, index = 0 }) {
+      const cardRef = useRef(null);
+      return (
+        <div ref={cardRef} style={{
+          background: "#fff", borderRadius: 16, padding: 20,
+          boxShadow: "0 4px 24px rgba(0,0,0,0.06)", transition: "box-shadow 0.3s ease, transform 0.3s ease",
+          animation: "fadeSlideUp 0.4s ease " + (index * 0.06) + "s both",
+          cursor: "default",
+        }}
+        onMouseEnter={() => { if (cardRef.current) { cardRef.current.style.boxShadow = "0 8px 32px rgba(0,0,0,0.10)"; cardRef.current.style.transform = "translateY(-1px)"; } }}
+        onMouseLeave={() => { if (cardRef.current) { cardRef.current.style.boxShadow = "0 4px 24px rgba(0,0,0,0.06)"; cardRef.current.style.transform = "translateY(0)"; } }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+            <Avatar initials={user.initials} color={user.color} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <span style={{ fontWeight: 600, fontSize: 15 }}>{user.name.split(" ")[0]}</span>
+                <span style={{ fontSize: 12, color: S.muted }}>{timeAgo(wish.createdAt)}</span>
+              </div>
+              <p style={{ fontSize: 15, lineHeight: 1.5, color: S.charcoal, marginBottom: 10 }}>{wish.text}</p>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <CategoryPill category={wish.category} display />
+                {wish.location && (
+                  <span style={{ fontSize: 12, color: S.muted, display: "flex", alignItems: "center", gap: 3 }}>
+                    📍 {wish.location}
+                  </span>
+                )}
+              </div>
+            </div>
+            {onMeToo && (
+              <button onClick={onMeToo} style={{
+                background: "none", border: "2px solid " + S.coral + "22", borderRadius: 12, cursor: "pointer",
+                padding: "8px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+                transition: "all 0.2s", color: S.coral, flexShrink: 0,
+                animation: animating ? "heartPop 0.4s ease" : "none",
+              }}>
+                <span style={{ fontSize: 20, lineHeight: 1 }}>♥</span>
+                <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5 }}>ME TOO</span>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Screens ─────────────────────────────────────────────────
+
+    function FeedScreen({ wishes, onMeToo }) {
+      const [animatingId, setAnimatingId] = useState(null);
+      const handleMeToo = (wish) => {
+        setAnimatingId(wish.id);
+        setTimeout(() => { setAnimatingId(null); onMeToo(wish); }, 400);
+      };
+      return (
+        <div style={{ padding: "0 16px 16px" }}>
+          <div style={{
+            padding: "20px 0 16px", display: "flex", alignItems: "center", justifyContent: "space-between",
+            position: "sticky", top: 0, background: S.bg, zIndex: 5, marginBottom: 4,
+          }}>
+            <div>
+              <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif", color: S.charcoal }}>
+                yCamp Alumni
+              </h1>
+            </div>
+            <span style={{
+              background: S.teal + "18", color: S.teal, padding: "4px 12px", borderRadius: 20,
+              fontSize: 12, fontWeight: 600, letterSpacing: 0.3,
+            }}>
+              47 members
+            </span>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {wishes.map((w, i) => (
+              <WishCard key={w.id} wish={w} user={getUserById(w.userId)} index={i}
+                animating={animatingId === w.id}
+                onMeToo={() => handleMeToo(w)} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function NewWishScreen({ onPost }) {
+      const [text, setText] = useState("");
+      const [category, setCategory] = useState(null);
+      const [location, setLocation] = useState("");
+      const [showSuccess, setShowSuccess] = useState(false);
+      const [error, setError] = useState("");
+
+      const handlePost = () => {
+        if (!text.trim()) { setError("Please describe your wish"); return; }
+        if (!category) { setError("Pick a category"); return; }
+        setError("");
+        setShowSuccess(true);
+        setTimeout(() => {
+          onPost({ text: text.trim(), category: category, location: location.trim() || null });
+          setText(""); setCategory(null); setLocation(""); setShowSuccess(false);
+        }, 900);
+      };
+
+      if (showSuccess) {
+        return (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "60vh", gap: 16 }}>
+            <div style={{ fontSize: 64, animation: "checkBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both", color: S.teal }}>✓</div>
+            <p style={{ fontSize: 18, fontWeight: 600, color: S.teal }}>Wish posted!</p>
+          </div>
+        );
+      }
+
+      return (
+        <div style={{ padding: "0 16px 16px", animation: "fadeSlideUp 0.3s ease" }}>
+          <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>New Wish</h1>
+          </div>
+          <div style={{
+            background: "#fff", borderRadius: 16, padding: 24,
+            boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+            display: "flex", flexDirection: "column", gap: 20,
+          }}>
+            <div>
+              <textarea value={text} onChange={(e) => setText(e.target.value)}
+                placeholder="What do you want to do?"
+                style={{
+                  width: "100%", minHeight: 100, border: "2px solid #F0F0EC", borderRadius: 12, padding: 16,
+                  fontSize: 16, resize: "vertical", lineHeight: 1.6, transition: "border-color 0.2s",
+                  background: "#FAFAF7",
+                }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 600, color: S.muted, letterSpacing: 0.5, display: "block", marginBottom: 10 }}>
+                CATEGORY
+              </label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {CATEGORIES.map((c) => (
+                  <CategoryPill key={c} category={c} selected={category === c} onClick={() => setCategory(c)} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <input value={location} onChange={(e) => setLocation(e.target.value)}
+                placeholder="📍 Where? (optional)"
+                style={{
+                  width: "100%", border: "2px solid #F0F0EC", borderRadius: 12, padding: "12px 16px",
+                  fontSize: 15, background: "#FAFAF7", transition: "border-color 0.2s",
+                }}
+              />
+            </div>
+            {error && <p style={{ color: S.coral, fontSize: 13, fontWeight: 600 }}>{error}</p>}
+            <button onClick={handlePost} style={{
+              width: "100%", padding: "16px", background: "linear-gradient(135deg, " + S.coral + ", #D4573F)", color: "#fff",
+              border: "none", borderRadius: 14, fontSize: 16, fontWeight: 700, cursor: "pointer",
+              boxShadow: "0 4px 16px " + S.coral + "44", transition: "all 0.2s",
+              letterSpacing: 0.3,
+            }}>
+              Post wish
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function MyWishesScreen({ myWishes, onDeactivate, onNavigate }) {
+      if (myWishes.length === 0) {
+        return (
+          <div style={{ padding: "0 16px", animation: "fadeSlideUp 0.3s ease" }}>
+            <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
+              <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>My Wishes</h1>
+            </div>
+            <div style={{
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+              height: "50vh", gap: 16, textAlign: "center",
+            }}>
+              <div style={{ fontSize: 56, opacity: 0.3 }}>☆</div>
+              <p style={{ fontSize: 16, color: S.muted, lineHeight: 1.5 }}>You haven't posted any wishes yet</p>
+              <button onClick={() => onNavigate("new")} style={{
+                padding: "12px 28px", background: S.coral, color: "#fff", border: "none",
+                borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: "pointer",
+                boxShadow: "0 4px 12px " + S.coral + "44",
+              }}>
+                Post your first wish
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div style={{ padding: "0 16px 16px", animation: "fadeSlideUp 0.3s ease" }}>
+          <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>My Wishes</h1>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {myWishes.map((w, i) => (
+              <div key={w.id} style={{
+                background: "#fff", borderRadius: 16, padding: 20,
+                boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+                animation: "fadeSlideUp 0.4s ease " + (i * 0.06) + "s both",
+              }}>
+                <p style={{ fontSize: 15, lineHeight: 1.5, marginBottom: 10, fontWeight: 500 }}>{w.text}</p>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+                  <CategoryPill category={w.category} display />
+                  <span style={{ fontSize: 12, color: S.muted }}>{timeAgo(w.createdAt)}</span>
+                  {w.location && <span style={{ fontSize: 12, color: S.muted }}>📍 {w.location}</span>}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  {w.matched ? (
+                    <>
+                      <span style={{
+                        background: S.coral + "15", color: S.coral, padding: "4px 14px", borderRadius: 20,
+                        fontSize: 12, fontWeight: 700, letterSpacing: 0.3,
+                        animation: "pulseMatch 2s ease-in-out infinite",
+                      }}>
+                        Matched!
+                      </span>
+                      <button onClick={() => onNavigate("matches")} style={{
+                        background: "none", border: "none", color: S.coral, fontWeight: 600,
+                        fontSize: 13, cursor: "pointer", padding: "4px 0",
+                      }}>
+                        View match →
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{
+                        background: S.teal + "15", color: S.teal, padding: "4px 14px", borderRadius: 20,
+                        fontSize: 12, fontWeight: 700, letterSpacing: 0.3,
+                      }}>
+                        Active
+                      </span>
+                      <button onClick={() => onDeactivate(w.id)} style={{
+                        background: "none", border: "none", color: S.muted, fontWeight: 600,
+                        fontSize: 13, cursor: "pointer", padding: "4px 0",
+                      }}>
+                        Deactivate
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function ChatModal({ match, onClose }) {
+      const [messages, setMessages] = useState([]);
+      const [input, setInput] = useState("");
+      const user = getUserById(match.userId);
+      const quickReplies = ["Hey! When works for you?", "Great, let's do it!", "Tell me more about this."];
+      const bottomRef = useRef(null);
+
+      useEffect(() => {
+        if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: "smooth" });
+      }, [messages]);
+
+      const send = (txt) => {
+        if (!txt.trim()) return;
+        setMessages((m) => [...m, { id: Date.now(), text: txt, fromMe: true }]);
+        setInput("");
+        setTimeout(() => {
+          setMessages((m) => [...m, { id: Date.now() + 1, text: "Sounds good! 😊", fromMe: false }]);
+        }, 1200);
+      };
+
+      return (
+        <div style={{
+          position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 100,
+          display: "flex", alignItems: "flex-end", justifyContent: "center",
+          animation: "fadeIn 0.2s ease",
+        }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+          <div style={{
+            width: "100%", maxWidth: 480, height: "75vh", background: S.bg,
+            borderRadius: "20px 20px 0 0", display: "flex", flexDirection: "column",
+            animation: "slideUp 0.3s ease",
+          }}>
+            <div style={{
+              display: "flex", alignItems: "center", gap: 12, padding: "16px 20px",
+              background: "#fff", borderRadius: "20px 20px 0 0", borderBottom: "1px solid #F0F0EC",
+              flexShrink: 0,
+            }}>
+              <Avatar initials={user.initials} color={user.color} size={36} />
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 600, fontSize: 15 }}>{user.name.split(" ")[0]}</p>
+                <p style={{ fontSize: 12, color: S.muted }}>Online</p>
+              </div>
+              <button onClick={onClose} style={{
+                background: "#F0F0EC", border: "none", borderRadius: "50%", width: 32, height: 32,
+                cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center",
+              }}>✕</button>
+            </div>
+            <div style={{ flex: "1 1 0%", overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{
+                alignSelf: "center", background: S.teal + "15", color: S.teal,
+                padding: "6px 16px", borderRadius: 20, fontSize: 12, fontWeight: 600,
+                marginBottom: 8,
+              }}>
+                {match.matchText}
+              </div>
+              {messages.map((m) => (
+                <div key={m.id} style={{
+                  alignSelf: m.fromMe ? "flex-end" : "flex-start",
+                  background: m.fromMe ? S.coral : "#fff",
+                  color: m.fromMe ? "#fff" : S.charcoal,
+                  padding: "10px 16px", borderRadius: 16, maxWidth: "80%",
+                  fontSize: 14, lineHeight: 1.5,
+                  boxShadow: m.fromMe ? "0 2px 8px " + S.coral + "33" : "0 2px 8px rgba(0,0,0,0.06)",
+                  animation: "fadeSlideUp 0.2s ease",
+                }}>
+                  {m.text}
+                </div>
+              ))}
+              <div ref={bottomRef} />
+            </div>
+            {messages.length === 0 && (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "0 16px 8px", flexShrink: 0 }}>
+                {quickReplies.map((qr) => (
+                  <button key={qr} onClick={() => send(qr)} style={{
+                    background: "#fff", border: "1.5px solid #ECECEA", borderRadius: 20,
+                    padding: "8px 14px", fontSize: 13, cursor: "pointer", color: S.charcoal,
+                    transition: "all 0.2s",
+                  }}>
+                    {qr}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div style={{
+              display: "flex", gap: 8, padding: "12px 16px", background: "#fff",
+              borderTop: "1px solid #F0F0EC", flexShrink: 0,
+            }}>
+              <input value={input} onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") send(input); }}
+                placeholder="Type a message..."
+                style={{
+                  flex: 1, border: "2px solid #F0F0EC", borderRadius: 24, padding: "10px 16px",
+                  fontSize: 14, background: "#FAFAF7",
+                }}
+              />
+              <button onClick={() => send(input)} style={{
+                background: S.coral, border: "none", borderRadius: "50%", width: 42, height: 42,
+                color: "#fff", fontSize: 18, cursor: "pointer", display: "flex",
+                alignItems: "center", justifyContent: "center", flexShrink: 0,
+              }}>↑</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function MatchesScreen({ matches, onDismiss, onNavigate }) {
+      const [chatMatch, setChatMatch] = useState(null);
+      const [fadingOut, setFadingOut] = useState(null);
+
+      const handleDismiss = (id) => {
+        setFadingOut(id);
+        setTimeout(() => { onDismiss(id); setFadingOut(null); }, 300);
+      };
+
+      if (matches.length === 0) {
+        return (
+          <div style={{ padding: "0 16px", animation: "fadeSlideUp 0.3s ease" }}>
+            <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
+              <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>Matches</h1>
+            </div>
+            <div style={{
+              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+              height: "50vh", gap: 16, textAlign: "center", padding: "0 20px",
+            }}>
+              <div style={{ fontSize: 56, opacity: 0.3 }}>♡</div>
+              <p style={{ fontSize: 15, color: S.muted, lineHeight: 1.6 }}>
+                No matches yet. Post more wishes or tap "Me too!" on wishes in the feed.
+              </p>
+              <button onClick={() => onNavigate("feed")} style={{
+                padding: "12px 28px", background: S.coral, color: "#fff", border: "none",
+                borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: "pointer",
+                boxShadow: "0 4px 12px " + S.coral + "44",
+              }}>
+                Browse wishes
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div style={{ padding: "0 16px 16px", animation: "fadeSlideUp 0.3s ease" }}>
+          <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>Matches</h1>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {matches.map((m, i) => {
+              const user = getUserById(m.userId);
+              return (
+                <div key={m.id} style={{
+                  background: "#fff", borderRadius: 16, padding: 20,
+                  boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+                  animation: fadingOut === m.id
+                    ? "fadeOut 0.3s ease forwards"
+                    : "fadeSlideUp 0.4s ease " + (i * 0.06) + "s both",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                    <Avatar initials={user.initials} color={user.color} />
+                    <div>
+                      <p style={{ fontWeight: 600, fontSize: 15 }}>{user.name}</p>
+                      <p style={{ fontSize: 13, color: S.teal, fontWeight: 500 }}>{m.matchText}</p>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button onClick={() => setChatMatch(m)} style={{
+                      flex: 1, padding: "12px", background: S.coral, color: "#fff",
+                      border: "none", borderRadius: 12, fontSize: 14, fontWeight: 600,
+                      cursor: "pointer", boxShadow: "0 4px 12px " + S.coral + "33",
+                      transition: "all 0.2s",
+                    }}>
+                      Send message
+                    </button>
+                    <button onClick={() => handleDismiss(m.id)} style={{
+                      padding: "12px 18px", background: "#F0F0EC", color: S.muted,
+                      border: "none", borderRadius: 12, fontSize: 14, fontWeight: 600,
+                      cursor: "pointer", transition: "all 0.2s",
+                    }}>
+                      Not interested
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {chatMatch && <ChatModal match={chatMatch} onClose={() => setChatMatch(null)} />}
+        </div>
+      );
+    }
+
+    function ProfileScreen({ myWishes, matchCount, onLogout }) {
+      const interests = ["Negotiations", "Biotech", "AI", "Walking", "Music"];
+      return (
+        <div style={{ padding: "0 16px 16px", animation: "fadeSlideUp 0.3s ease" }}>
+          <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>Profile</h1>
+          </div>
+          <div style={{
+            background: "#fff", borderRadius: 16, padding: 28,
+            boxShadow: "0 4px 24px rgba(0,0,0,0.06)", textAlign: "center",
+          }}>
+            <Avatar initials="YP" color={S.coral} size={72} />
+            <h2 style={{ fontSize: 20, fontWeight: 700, marginTop: 14, fontFamily: "'Outfit', sans-serif" }}>Yura Pekov</h2>
+            <p style={{ fontSize: 14, color: S.muted, marginTop: 4 }}>yCamp Alumni</p>
+            <div style={{
+              display: "flex", justifyContent: "center", gap: 0, marginTop: 24,
+              borderTop: "1px solid #F0F0EC", borderBottom: "1px solid #F0F0EC",
+              padding: "16px 0",
+            }}>
+              {[
+                { label: "Wishes", value: myWishes.length || 4 },
+                { label: "Matches", value: matchCount || 2 },
+                { label: "Connections", value: 1 },
+              ].map((s, i) => (
+                <div key={s.label} style={{
+                  flex: 1, borderLeft: i > 0 ? "1px solid #F0F0EC" : "none",
+                }}>
+                  <p style={{ fontSize: 22, fontWeight: 700, color: S.coral, fontFamily: "'Outfit', sans-serif" }}>{s.value}</p>
+                  <p style={{ fontSize: 12, color: S.muted, fontWeight: 500 }}>{s.label}</p>
+                </div>
+              ))}
+            </div>
+            <div style={{ textAlign: "left", marginTop: 24 }}>
+              <p style={{ fontSize: 13, fontWeight: 600, color: S.muted, letterSpacing: 0.5, marginBottom: 12 }}>MY INTERESTS</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {interests.map((t) => (
+                  <span key={t} style={{
+                    background: S.teal + "12", color: S.teal, padding: "6px 16px",
+                    borderRadius: 20, fontSize: 13, fontWeight: 600,
+                  }}>
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button onClick={onLogout} style={{
+              marginTop: 28, width: "100%", padding: "14px", background: "#F0F0EC",
+              color: S.muted, border: "none", borderRadius: 12, fontSize: 15,
+              fontWeight: 600, cursor: "pointer",
+            }}>
+              Log out
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function WelcomeScreen({ onLogin }) {
+      return (
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          minHeight: "100%", padding: "40px 24px", background: S.bg, textAlign: "center",
+          animation: "fadeIn 0.4s ease",
+        }}>
+          <div style={{
+            width: 80, height: 80, borderRadius: 24, background: "linear-gradient(135deg, " + S.coral + ", #D4573F)",
+            display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 24,
+            boxShadow: "0 8px 32px " + S.coral + "44", fontSize: 36, color: "#fff",
+          }}>
+            ✦
+          </div>
+          <h1 style={{
+            fontSize: 36, fontWeight: 700, color: S.coral, marginBottom: 8,
+            fontFamily: "'Outfit', sans-serif", letterSpacing: -0.5,
+          }}>
+            Asister
+          </h1>
+          <p style={{ fontSize: 16, color: S.muted, marginBottom: 48, lineHeight: 1.5 }}>
+            Find someone who wants the same thing
+          </p>
+          <div style={{
+            background: "#fff", borderRadius: 16, padding: 24, width: "100%", maxWidth: 340,
+            boxShadow: "0 4px 24px rgba(0,0,0,0.06)", marginBottom: 24,
+          }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: S.muted, letterSpacing: 0.5, marginBottom: 14 }}>YOUR COMMUNITY</p>
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: 8,
+              background: S.teal + "12", color: S.teal, padding: "8px 18px",
+              borderRadius: 20, fontSize: 14, fontWeight: 600,
+            }}>
+              ✓ yCamp Alumni
+            </div>
+          </div>
+          <button onClick={onLogin} style={{
+            width: "100%", maxWidth: 340, padding: "16px", background: S.telegram,
+            color: "#fff", border: "none", borderRadius: 14, fontSize: 16,
+            fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center",
+            justifyContent: "center", gap: 10, boxShadow: "0 4px 16px " + S.telegram + "44",
+            transition: "all 0.2s",
+          }}>
+            <span style={{ fontSize: 20 }}>✈</span>
+            Continue with Telegram
+          </button>
+        </div>
+      );
+    }
+
+    // ─── Main App ────────────────────────────────────────────────
+    function App() {
+      const [loggedIn, setLoggedIn] = useState(false);
+      const [activeTab, setActiveTab] = useState("feed");
+      const [feedWishes, setFeedWishes] = useState(MOCK_WISHES);
+      const [myWishes, setMyWishes] = useState([]);
+      const [matches, setMatches] = useState(MOCK_MATCHES_INIT);
+      const [hasUnreadMatches, setHasUnreadMatches] = useState(true);
+      const [entering, setEntering] = useState(false);
+      const contentRef = useRef(null);
+
+      const handleLogin = () => {
+        setEntering(true);
+        setTimeout(() => setLoggedIn(true), 400);
+      };
+
+      const handleMeToo = useCallback((wish) => {
+        const newMatch = {
+          id: "m_" + Date.now(),
+          wishId: wish.id,
+          userId: wish.userId,
+          wishText: wish.text,
+          matchText: "You both want to: " + wish.text.toLowerCase(),
+          read: false,
+        };
+        setMatches((prev) => [newMatch, ...prev]);
+        setMyWishes((prev) => {
+          if (prev.find((w) => w.id === wish.id)) return prev;
+          return [Object.assign({}, wish, { matched: true }), ...prev];
+        });
+        setHasUnreadMatches(true);
+        setFeedWishes((prev) => prev.filter((w) => w.id !== wish.id));
+      }, []);
+
+      const handlePostWish = useCallback((wish) => {
+        const newWish = {
+          id: "w_" + Date.now(),
+          userId: "u0",
+          text: wish.text,
+          category: wish.category,
+          location: wish.location,
+          time: null,
+          createdAt: Date.now(),
+          matched: false,
+        };
+        setMyWishes((prev) => [newWish, ...prev]);
+        setFeedWishes((prev) => [newWish, ...prev]);
+        setActiveTab("wishes");
+      }, []);
+
+      const handleDeactivate = useCallback((id) => {
+        setMyWishes((prev) => prev.filter((w) => w.id !== id));
+        setFeedWishes((prev) => prev.filter((w) => w.id !== id));
+      }, []);
+
+      const handleDismissMatch = useCallback((id) => {
+        setMatches((prev) => prev.filter((m) => m.id !== id));
+      }, []);
+
+      const handleTabChange = (tab) => {
+        if (tab === "matches") setHasUnreadMatches(false);
+        setActiveTab(tab);
+        if (contentRef.current) contentRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      const renderScreen = () => {
+        switch (activeTab) {
+          case "feed": return <FeedScreen wishes={feedWishes} onMeToo={handleMeToo} />;
+          case "new": return <NewWishScreen onPost={handlePostWish} />;
+          case "wishes": return <MyWishesScreen myWishes={myWishes} onDeactivate={handleDeactivate} onNavigate={handleTabChange} />;
+          case "matches": return <MatchesScreen matches={matches} onDismiss={handleDismissMatch} onNavigate={handleTabChange} />;
+          case "profile": return <ProfileScreen myWishes={myWishes} matchCount={matches.length} onLogout={() => { setLoggedIn(false); setEntering(false); }} />;
+          default: return null;
+        }
+      };
+
+      return (
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "center",
+          minHeight: "100vh", background: "#E8E8E4", padding: "0",
+        }}>
+          <div style={{
+            width: "100%", maxWidth: 480, height: "100vh", maxHeight: "100dvh",
+            background: S.bg, display: "flex", flexDirection: "column",
+            overflow: "hidden", position: "relative",
+            boxShadow: "0 0 60px rgba(0,0,0,0.12)",
+            minHeight: 0,
+          }}>
+            {!loggedIn ? (
+              <div style={{
+                flex: 1,
+                animation: entering ? "fadeOut 0.35s ease forwards" : undefined,
+              }}>
+                <WelcomeScreen onLogin={handleLogin} />
+              </div>
+            ) : (
+              <div style={{
+                display: "flex", flexDirection: "column",
+                animation: "slideUp 0.4s ease",
+                height: "100%", overflow: "hidden",
+              }}>
+                <div ref={contentRef} style={{
+                  flex: "1 1 0%", overflowY: "auto", overflowX: "hidden",
+                  WebkitOverflowScrolling: "touch",
+                }}>
+                  {renderScreen()}
+                  <div style={{ height: 20 }} />
+                </div>
+                <TabBar activeTab={activeTab} onTabChange={handleTabChange} hasUnreadMatches={hasUnreadMatches} />
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
