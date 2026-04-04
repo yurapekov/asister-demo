@@ -167,8 +167,7 @@
     function TabBar({ activeTab, onTabChange, hasUnreadMatches }) {
       const tabs = [
         { id: "feed", label: "Feed", icon: "\u229E" },
-        { id: "new", label: "New Wish", icon: "\u2726" },
-        { id: "wishes", label: "My Wishes", icon: "\u2606" },
+        { id: "wishes", label: "Wishes", icon: "\u2606" },
         { id: "matches", label: "Matches", icon: "\u2661" },
         { id: "profile", label: "Profile", icon: "\u25C9" },
       ];
@@ -282,7 +281,8 @@
       );
     }
 
-    function NewWishScreen({ onPost }) {
+    function WishesScreen({ myWishes, onPost, onDeactivate, onNavigate }) {
+      const [formOpen, setFormOpen] = useState(false);
       const [text, setText] = useState("");
       const [category, setCategory] = useState(null);
       const [location, setLocation] = useState("");
@@ -296,86 +296,96 @@
         setShowSuccess(true);
         setTimeout(() => {
           onPost({ text: text.trim(), category: category, location: location.trim() || null });
-          setText(""); setCategory(null); setLocation(""); setShowSuccess(false);
+          setText(""); setCategory(null); setLocation(""); setShowSuccess(false); setFormOpen(false);
         }, 900);
       };
 
-      if (showSuccess) {
-        return (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "60vh", gap: 16 }}>
-            <div style={{ fontSize: 64, animation: "checkBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both", color: S.teal }}>✓</div>
-            <p style={{ fontSize: 18, fontWeight: 600, color: S.teal }}>Wish posted!</p>
-          </div>
-        );
-      }
-
       return (
         <div style={{ padding: "0 16px 16px", animation: "fadeSlideUp 0.3s ease" }}>
-          <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>New Wish</h1>
-          </div>
           <div style={{
-            background: "#fff", borderRadius: 16, padding: 24,
-            boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
-            display: "flex", flexDirection: "column", gap: 20,
+            padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5,
+            display: "flex", alignItems: "center", justifyContent: "space-between",
           }}>
-            <div>
-              <textarea value={text} onChange={(e) => setText(e.target.value)}
-                placeholder="What do you want to do?"
-                style={{
-                  width: "100%", minHeight: 100, border: "2px solid #F0F0EC", borderRadius: 12, padding: 16,
-                  fontSize: 16, resize: "vertical", lineHeight: 1.6, transition: "border-color 0.2s",
-                  background: "#FAFAF7",
-                }}
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: 13, fontWeight: 600, color: S.muted, letterSpacing: 0.5, display: "block", marginBottom: 10 }}>
-                CATEGORY
-              </label>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {CATEGORIES.map((c) => (
-                  <CategoryPill key={c} category={c} selected={category === c} onClick={() => setCategory(c)} />
-                ))}
-              </div>
-            </div>
-            <div>
-              <input value={location} onChange={(e) => setLocation(e.target.value)}
-                placeholder="📍 Where? (optional)"
-                style={{
-                  width: "100%", border: "2px solid #F0F0EC", borderRadius: 12, padding: "12px 16px",
-                  fontSize: 15, background: "#FAFAF7", transition: "border-color 0.2s",
-                }}
-              />
-            </div>
-            {error && <p style={{ color: S.coral, fontSize: 13, fontWeight: 600 }}>{error}</p>}
-            <button onClick={handlePost} style={{
-              width: "100%", padding: "16px", background: "linear-gradient(135deg, " + S.coral + ", #D4573F)", color: "#fff",
-              border: "none", borderRadius: 14, fontSize: 16, fontWeight: 700, cursor: "pointer",
-              boxShadow: "0 4px 16px " + S.coral + "44", transition: "all 0.2s",
-              letterSpacing: 0.3,
-            }}>
-              Post wish
-            </button>
+            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>Wishes</h1>
+            {!formOpen && (
+              <button onClick={() => setFormOpen(true)} style={{
+                background: "linear-gradient(135deg, " + S.coral + ", #D4573F)", color: "#fff",
+                border: "none", borderRadius: 12, padding: "8px 18px", fontSize: 14,
+                fontWeight: 600, cursor: "pointer", boxShadow: "0 4px 12px " + S.coral + "44",
+                display: "flex", alignItems: "center", gap: 6, transition: "all 0.2s",
+              }}>
+                <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> New wish
+              </button>
+            )}
           </div>
-        </div>
-      );
-    }
 
-    function MyWishesScreen({ myWishes, onDeactivate, onNavigate }) {
-      if (myWishes.length === 0) {
-        return (
-          <div style={{ padding: "0 16px", animation: "fadeSlideUp 0.3s ease" }}>
-            <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
-              <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>My Wishes</h1>
+          {formOpen && (
+            <div style={{
+              background: "#fff", borderRadius: 16, padding: 24, marginBottom: 16,
+              boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+              display: "flex", flexDirection: "column", gap: 20,
+              animation: "fadeSlideUp 0.3s ease",
+            }}>
+              {showSuccess ? (
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "20px 0", gap: 12 }}>
+                  <div style={{ fontSize: 48, animation: "checkBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both", color: S.teal }}>✓</div>
+                  <p style={{ fontSize: 16, fontWeight: 600, color: S.teal }}>Wish posted!</p>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <label style={{ fontSize: 13, fontWeight: 600, color: S.muted, letterSpacing: 0.5 }}>NEW WISH</label>
+                    <button onClick={() => { setFormOpen(false); setText(""); setCategory(null); setLocation(""); setError(""); }} style={{
+                      background: "#F0F0EC", border: "none", borderRadius: "50%", width: 28, height: 28,
+                      cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center", color: S.muted,
+                    }}>✕</button>
+                  </div>
+                  <textarea value={text} onChange={(e) => setText(e.target.value)}
+                    placeholder="What do you want to do?"
+                    style={{
+                      width: "100%", minHeight: 80, border: "2px solid #F0F0EC", borderRadius: 12, padding: 16,
+                      fontSize: 16, resize: "vertical", lineHeight: 1.6, transition: "border-color 0.2s",
+                      background: "#FAFAF7",
+                    }}
+                  />
+                  <div>
+                    <label style={{ fontSize: 13, fontWeight: 600, color: S.muted, letterSpacing: 0.5, display: "block", marginBottom: 10 }}>
+                      CATEGORY
+                    </label>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {CATEGORIES.map((c) => (
+                        <CategoryPill key={c} category={c} selected={category === c} onClick={() => setCategory(c)} />
+                      ))}
+                    </div>
+                  </div>
+                  <input value={location} onChange={(e) => setLocation(e.target.value)}
+                    placeholder="📍 Where? (optional)"
+                    style={{
+                      width: "100%", border: "2px solid #F0F0EC", borderRadius: 12, padding: "12px 16px",
+                      fontSize: 15, background: "#FAFAF7", transition: "border-color 0.2s",
+                    }}
+                  />
+                  {error && <p style={{ color: S.coral, fontSize: 13, fontWeight: 600 }}>{error}</p>}
+                  <button onClick={handlePost} style={{
+                    width: "100%", padding: "14px", background: "linear-gradient(135deg, " + S.coral + ", #D4573F)", color: "#fff",
+                    border: "none", borderRadius: 14, fontSize: 16, fontWeight: 700, cursor: "pointer",
+                    boxShadow: "0 4px 16px " + S.coral + "44", transition: "all 0.2s", letterSpacing: 0.3,
+                  }}>
+                    Post wish
+                  </button>
+                </>
+              )}
             </div>
+          )}
+
+          {myWishes.length === 0 && !formOpen ? (
             <div style={{
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
               height: "50vh", gap: 16, textAlign: "center",
             }}>
               <div style={{ fontSize: 56, opacity: 0.3 }}>☆</div>
               <p style={{ fontSize: 16, color: S.muted, lineHeight: 1.5 }}>You haven't posted any wishes yet</p>
-              <button onClick={() => onNavigate("new")} style={{
+              <button onClick={() => setFormOpen(true)} style={{
                 padding: "12px 28px", background: S.coral, color: "#fff", border: "none",
                 borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: "pointer",
                 boxShadow: "0 4px 12px " + S.coral + "44",
@@ -383,65 +393,58 @@
                 Post your first wish
               </button>
             </div>
-          </div>
-        );
-      }
-
-      return (
-        <div style={{ padding: "0 16px 16px", animation: "fadeSlideUp 0.3s ease" }}>
-          <div style={{ padding: "20px 0 16px", position: "sticky", top: 0, background: S.bg, zIndex: 5 }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, fontFamily: "'Outfit', sans-serif" }}>My Wishes</h1>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {myWishes.map((w, i) => (
-              <div key={w.id} style={{
-                background: "#fff", borderRadius: 16, padding: 20,
-                boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
-                animation: "fadeSlideUp 0.4s ease " + (i * 0.06) + "s both",
-              }}>
-                <p style={{ fontSize: 15, lineHeight: 1.5, marginBottom: 10, fontWeight: 500 }}>{w.text}</p>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-                  <CategoryPill category={w.category} display />
-                  <span style={{ fontSize: 12, color: S.muted }}>{timeAgo(w.createdAt)}</span>
-                  {w.location && <span style={{ fontSize: 12, color: S.muted }}>📍 {w.location}</span>}
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {myWishes.map((w, i) => (
+                <div key={w.id} style={{
+                  background: "#fff", borderRadius: 16, padding: 20,
+                  boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+                  animation: "fadeSlideUp 0.4s ease " + (i * 0.06) + "s both",
+                }}>
+                  <p style={{ fontSize: 15, lineHeight: 1.5, marginBottom: 10, fontWeight: 500 }}>{w.text}</p>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+                    <CategoryPill category={w.category} display />
+                    <span style={{ fontSize: 12, color: S.muted }}>{timeAgo(w.createdAt)}</span>
+                    {w.location && <span style={{ fontSize: 12, color: S.muted }}>📍 {w.location}</span>}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    {w.matched ? (
+                      <>
+                        <span style={{
+                          background: S.coral + "15", color: S.coral, padding: "4px 14px", borderRadius: 20,
+                          fontSize: 12, fontWeight: 700, letterSpacing: 0.3,
+                          animation: "pulseMatch 2s ease-in-out infinite",
+                        }}>
+                          Matched!
+                        </span>
+                        <button onClick={() => onNavigate("matches")} style={{
+                          background: "none", border: "none", color: S.coral, fontWeight: 600,
+                          fontSize: 13, cursor: "pointer", padding: "4px 0",
+                        }}>
+                          View match →
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span style={{
+                          background: S.teal + "15", color: S.teal, padding: "4px 14px", borderRadius: 20,
+                          fontSize: 12, fontWeight: 700, letterSpacing: 0.3,
+                        }}>
+                          Active
+                        </span>
+                        <button onClick={() => onDeactivate(w.id)} style={{
+                          background: "none", border: "none", color: S.muted, fontWeight: 600,
+                          fontSize: 13, cursor: "pointer", padding: "4px 0",
+                        }}>
+                          Deactivate
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  {w.matched ? (
-                    <>
-                      <span style={{
-                        background: S.coral + "15", color: S.coral, padding: "4px 14px", borderRadius: 20,
-                        fontSize: 12, fontWeight: 700, letterSpacing: 0.3,
-                        animation: "pulseMatch 2s ease-in-out infinite",
-                      }}>
-                        Matched!
-                      </span>
-                      <button onClick={() => onNavigate("matches")} style={{
-                        background: "none", border: "none", color: S.coral, fontWeight: 600,
-                        fontSize: 13, cursor: "pointer", padding: "4px 0",
-                      }}>
-                        View match →
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <span style={{
-                        background: S.teal + "15", color: S.teal, padding: "4px 14px", borderRadius: 20,
-                        fontSize: 12, fontWeight: 700, letterSpacing: 0.3,
-                      }}>
-                        Active
-                      </span>
-                      <button onClick={() => onDeactivate(w.id)} style={{
-                        background: "none", border: "none", color: S.muted, fontWeight: 600,
-                        fontSize: 13, cursor: "pointer", padding: "4px 0",
-                      }}>
-                        Deactivate
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       );
     }
@@ -789,7 +792,6 @@
         };
         setMyWishes((prev) => [newWish, ...prev]);
         setFeedWishes((prev) => [newWish, ...prev]);
-        setActiveTab("wishes");
       }, []);
 
       const handleDeactivate = useCallback((id) => {
@@ -810,8 +812,7 @@
       const renderScreen = () => {
         switch (activeTab) {
           case "feed": return <FeedScreen wishes={feedWishes} onMeToo={handleMeToo} />;
-          case "new": return <NewWishScreen onPost={handlePostWish} />;
-          case "wishes": return <MyWishesScreen myWishes={myWishes} onDeactivate={handleDeactivate} onNavigate={handleTabChange} />;
+          case "wishes": return <WishesScreen myWishes={myWishes} onPost={handlePostWish} onDeactivate={handleDeactivate} onNavigate={handleTabChange} />;
           case "matches": return <MatchesScreen matches={matches} onDismiss={handleDismissMatch} onNavigate={handleTabChange} />;
           case "profile": return <ProfileScreen myWishes={myWishes} matchCount={matches.length} onLogout={() => { setLoggedIn(false); setEntering(false); }} />;
           default: return null;
